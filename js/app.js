@@ -78,11 +78,22 @@
     return { total: property, pass: res.passP, detail: res, both: true };
   }
 
+  function scoreVariable(list, answers) {
+    let total = 0;
+    list.forEach((q) => {
+      if (String(answers[q.id] || "") === String(q.정답)) total += Number(q.배점 || 2.5);
+    });
+    total = Math.round(total * 10) / 10;
+    return { total, pass: total >= 70, detail: { variable: total }, passLine: 70 };
+  }
+
   function grade(list, answers, subject, kind) {
+    if (subject === "변액") return scoreVariable(list, answers);
     return subject === "생명" ? scoreLife(list, answers, kind) : scoreNonlife(list, answers, kind);
   }
 
   function filterRange(list, subject, kind) {
+    if (subject === "변액") return list;
     if (subject === "생명") {
       if (kind === "life") return list.filter((q) => q.번호 <= 30);
       if (kind === "third") return list.filter((q) => q.번호 <= 20 || q.번호 >= 31);
@@ -139,6 +150,7 @@
           <button class="btn btn-ghost" data-go="guide">시험 개요·공부 계획</button>
           <button class="btn btn-soft" data-go="summary">핵심 요점정리</button>
           <button class="btn btn-soft" data-go="ready">시험 전 체크·합격 관리</button>
+          <button class="btn btn-navy" data-go="variable">변액보험 판매자격</button>
         </div>
       </section>
       ${resumeCard()}
@@ -221,7 +233,9 @@
         <div class="chip-row" id="subj">
           <button class="chip on" data-s="생명">생명보험</button>
           <button class="chip" data-s="손해">손해보험</button>
+          <button class="chip" data-s="변액">변액보험 판매자격</button>
         </div>
+        <p class="tiny hidden" id="varHint">이 세트는 공식 자료를 바탕으로 만든 <b>요점 기반 연습문제</b>이며, 실제 기출이 아닙니다. 합격선은 70점, 시험 시간은 60분(IBT 기준)입니다.</p>
         <label class="field" for="examSel">회차</label>
         <select id="examSel">${opts(life)}</select>
         <div id="randWrap" class="${kind === "exam" ? "hidden" : ""}">
@@ -250,12 +264,22 @@
     function refresh() {
       const list = exams().filter((e) => e.과목 === subj);
       sel.innerHTML = opts(list);
-      document.getElementById("kA").textContent = subj === "생명" ? "생명보험만 (1~30)" : "손해보험만 (1~33)";
-      document.getElementById("kBoth").textContent = "둘 다 풀기";
-      document.getElementById("timeHint").textContent =
-        subj === "생명"
-          ? "시험 시간은 50분입니다. 합격선은 과목별 60점입니다."
-          : "시험 시간은 60분입니다. 합격선은 과목별 60점입니다.";
+      const kindBox = document.getElementById("kind");
+      const varHint = document.getElementById("varHint");
+      if (subj === "변액") {
+        kindBox.classList.add("hidden");
+        if (varHint) varHint.classList.remove("hidden");
+        document.getElementById("timeHint").textContent = "연습 시험 시간은 60분입니다. 합격선은 100점 만점에 70점(문항당 2.5점)입니다. 실제 기출이 아닙니다.";
+      } else {
+        kindBox.classList.remove("hidden");
+        if (varHint) varHint.classList.add("hidden");
+        document.getElementById("kA").textContent = subj === "생명" ? "생명보험만 (1~30)" : "손해보험만 (1~33)";
+        document.getElementById("kBoth").textContent = "둘 다 풀기";
+        document.getElementById("timeHint").textContent =
+          subj === "생명"
+            ? "시험 시간은 50분입니다. 합격선은 과목별 60점입니다."
+            : "시험 시간은 60분입니다. 합격선은 과목별 60점입니다.";
+      }
     }
     app.querySelectorAll("#subj .chip").forEach((c) =>
       c.addEventListener("click", () => {
@@ -282,9 +306,9 @@
     document.getElementById("start").addEventListener("click", () => {
       let list = [];
       if (kind !== "exam" && scope === "all") {
-        list = qs().filter((q) => q.과목 === (subj === "생명" ? "생명" : "손해"));
+        list = qs().filter((q) => q.과목 === subj);
       } else if (kind !== "exam" && scope === "random") {
-        list = shuffle(qs().filter((q) => q.과목 === (subj === "생명" ? "생명" : "손해"))).slice(0, 20);
+        list = shuffle(qs().filter((q) => q.과목 === subj)).slice(0, subj === "변액" ? 20 : 20);
       } else {
         list = byExam(sel.value);
       }
@@ -581,7 +605,10 @@
     session = session || { list: rec.ids.map((id) => qs().find((q) => q.id === id)).filter(Boolean), answers: rec.answers, subject: rec.subject, kind: rec.kind };
     const d = rec.detail || {};
     let extra = "";
-    if (rec.subject === "생명") {
+    const line = rec.subject === "변액" ? 70 : 60;
+    if (rec.subject === "변액") {
+      extra = `<p class="tiny">요점 기반 연습문제이며 실제 기출이 아닙니다. 공식 합격선은 100점 만점에 70점(문항당 2.5점)입니다.</p>`;
+    } else if (rec.subject === "생명") {
       extra = `<p>생명보험 ${d.life}점 ${d.passLife ? "<span class='pass'>합격</span>" : "<span class='fail'>불합격</span>"}
         · 제3보험 ${d.third}점 ${d.passThird ? "<span class='pass'>합격</span>" : "<span class='fail'>불합격</span>"}</p>
         <p class="tiny">응시 범위에 따라 해당 과목만 보면 됩니다. 합격선은 각 100점 만점에 60점입니다.</p>`;
@@ -601,7 +628,7 @@
     app.innerHTML = `<section class="card score-box">
         <div class="tiny">${escapeHtml(rec.title)} ${rec.auto ? "· 시간 종료로 자동 제출" : ""}</div>
         <div class="big">${rec.both ? "" : rec.total+"점"}</div>
-        <div>${rec.both ? "" : (rec.pass ? "<span class='pass'>합격선 통과</span>" : "<span class='fail'>합격선 미달</span>")+" (60점)"}</div>
+        <div>${rec.both ? "" : (rec.pass ? "<span class='pass'>합격선 통과</span>" : "<span class='fail'>합격선 미달</span>")+" ("+(rec.subject==="변액"?70:60)+"점)"}</div>
         ${extra}
         <button class="btn btn-main" id="rev">문항별 해설 보기</button>
         <button class="btn btn-ghost" id="home" style="margin-top:8px">처음으로</button>
@@ -724,6 +751,10 @@
       if (history.replaceState) history.replaceState(null, "", "#ready");
       return window.STUDY_HUB && window.STUDY_HUB.renderReady();
     }
+    if (name === "variable") {
+      if (history.replaceState) history.replaceState(null, "", "#variable");
+      return window.STUDY_HUB && window.STUDY_HUB.renderVariable("overview");
+    }
   }
 
   btnBack.addEventListener("click", () => {
@@ -749,7 +780,7 @@
 
   // expose for tests
   window.__EXAM_APP = {
-    grade, filterRange, scoreLife, scoreNonlife, shuffle, CIRC,
-    startStudy, state, save, footer, escapeHtml, setView, home, qs, exams, byExam, examMeta, route
+    grade, filterRange, scoreLife, scoreNonlife, scoreVariable, shuffle, CIRC,
+    startStudy, startExam, state, save, footer, escapeHtml, setView, home, qs, exams, byExam, examMeta, route
   };
 })();

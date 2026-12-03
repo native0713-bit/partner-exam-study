@@ -169,3 +169,6 @@ h1,h2{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body.print-sheet .disclaimer{page-break-before:avoid}
   body.print-sheet .badge-freq{background:#333}
 }
+
+.fact{padding:8px 0;border-bottom:1px dashed var(--line)}
+.fact:last-of-type{border-bottom:0}

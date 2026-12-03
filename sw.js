@@ -1,5 +1,5 @@
 /* 착한보험파트너스 시험공부 — cache shell + data, lazy-cache images */
-const CACHE = "yangyang-exam-shell-v2";
+const CACHE = "yangyang-exam-shell-v3";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -8,6 +8,7 @@ const PRECACHE = [
   "./js/questions.js",
   "./js/summary-data.js",
   "./js/study-hub.js",
+  "./js/variable-data.js",
   "./data/bank.json",
   "./manifest.json",
   "./icons/icon-192.png",

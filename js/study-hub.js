@@ -377,7 +377,94 @@
     });
   }
 
+
+  function renderVariable(tab) {
+    const A = api();
+    if (A.setView) A.setView("variable");
+    tab = tab || "overview";
+    const V = window.VARIABLE_DATA || {};
+    const tabs = [
+      ["overview", "시험 개요"],
+      ["sheet", "한 장 요약"],
+      ["detail", "주제별 요점"],
+      ["review", "확인이 필요한 점"],
+    ];
+    const tabHtml = tabs
+      .map((x) => `<button type="button" class="chip ${x[0]===tab?"on":""}" data-vtab="${x[0]}">${x[1]}</button>`)
+      .join("");
+
+    let body = "";
+    if (tab === "overview") {
+      const facts = (V.overview && V.overview.facts) || [];
+      const res = (V.overview && V.overview.resources) || [];
+      const book = (V.overview && V.overview.textbookLink) || {};
+      body = `<section class="card">
+        <h2>${esc((V.overview&&V.overview.title)||"변액보험 판매자격시험 개요")}</h2>
+        <p class="muted">${esc(V.overview&&V.overview.officialNote||"")}</p>
+        ${facts.map((f)=>`<div class="fact"><h3 class="subh">${esc(f.label)}</h3><p>${esc(f.text)}</p><p class="tiny">출처: ${esc(f.source||"")}${ (f.urls||[]).map((u)=>` · <a href="${esc(u)}" target="_blank" rel="noopener">바로가기</a>`).join("")}</p></div>`).join("")}
+        <h3 class="subh">공식 교재</h3>
+        <p><a href="${esc(book.url||"#")}" target="_blank" rel="noopener">${esc(book.title||"교재 PDF")}</a></p>
+        <p class="tiny">${esc(book.note||"")}</p>
+        <h3 class="subh">공식·공개 자료 링크</h3>
+        <ul>${res.map((r)=>`<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a></li>`).join("")}</ul>
+      </section>`;
+    } else if (tab === "sheet") {
+      body = `<section class="card sheet-card">
+        <h2>변액보험 판매자격 시험 직전 한 장 요약</h2>
+        <p class="tiny">공개된 공식 자료를 바탕으로 다시 쓴 요점입니다. 교재 원문을 옮긴 것이 아닙니다.</p>
+        <ol class="pts sheet-pts">${((V.sheet)||[]).map((pt,i)=>pointHtml(pt,i)).join("")}</ol>
+      </section>`;
+    } else if (tab === "detail") {
+      body = ((V.sections)||[]).map((s)=>`<section class="card"><h2>${esc(s.title)}</h2><ol class="pts">${(s.points||[]).map((pt,i)=>pointHtml(pt,i)).join("")}</ol></section>`).join("");
+    } else {
+      body = `<section class="card"><h2>확인이 필요한 점</h2><ul class="pts">${((V.review)||[]).map((x)=>`<li class="pt"><div class="pt-text">${esc(x)}</div></li>`).join("")}</ul></section>`;
+    }
+
+    const app = document.getElementById("app");
+    app.innerHTML = `
+      <section class="card no-print">
+        <h2>변액보험 판매자격</h2>
+        <p class="muted">생명보험협회 변액보험판매자격시험을 위한 개요와 요점, 연습문제입니다.</p>
+        <div class="chip-row" id="varTabs">${tabHtml}</div>
+        <div class="hero-actions" style="margin-top:10px">
+          <button type="button" class="btn btn-main" id="varStudy">연습문제 공부하기</button>
+          <button type="button" class="btn btn-navy" id="varExam">연습 시험(40문항·60분)</button>
+          <button type="button" class="btn btn-soft" id="varPrint">한 장 요약 인쇄</button>
+        </div>
+        <p class="tiny">연습문제는 <b>요점 기반 자작 문항이며 실제 기출이 아닙니다.</b> 협회는 시험문제·정답표를 비공개로 합니다.</p>
+      </section>
+      <div id="varBody">${body}</div>
+      <p class="disclaimer">${esc(V.disclaimer||"")}</p>
+      ${A.footer ? A.footer() : ""}`;
+    app.querySelectorAll("#varTabs [data-vtab]").forEach((b)=>{
+      b.addEventListener("click", ()=>{
+        const tb=b.dataset.vtab;
+        const h = tb==="overview" ? "#variable" : "#variable-"+tb;
+        if (history.replaceState) history.replaceState(null,"",h);
+        renderVariable(tb);
+      });
+    });
+    const startVar=(mode)=>{
+      const list=(A.byExam && A.byExam("variable-practice-1")) || [];
+      if(!list.length) return alert("연습문제를 찾지 못했습니다.");
+      if(mode==="exam") A.startExam(list,"변액","all", A.examMeta ? A.examMeta("variable-practice-1") : {회차:"연습", 시험시간_분:60});
+      else A.startStudy(list,"변액 요점 연습 (기출 아님)", false, 0);
+    };
+    const st=document.getElementById("varStudy");
+    const ex=document.getElementById("varExam");
+    const pr=document.getElementById("varPrint");
+    if(st) st.addEventListener("click",()=>startVar("study"));
+    if(ex) ex.addEventListener("click",()=>startVar("exam"));
+    if(pr) pr.addEventListener("click",()=>{
+      if(tab!=="sheet") renderVariable("sheet");
+      document.body.classList.add("print-sheet");
+      setTimeout(()=>{ window.print(); document.body.classList.remove("print-sheet"); }, 50);
+    });
+    bindLinks(app);
+  }
+
   function applyHash() {
+
     const h = (location.hash || "").replace(/^#/, "");
     if (h === "summary" || h === "summary-sheet") return renderSummary("sheet");
     if (h === "summary-life") return renderSummary("life");
@@ -385,8 +472,12 @@
     if (h === "summary-detail") return renderSummary("detail");
     if (h === "summary-review") return renderSummary("review");
     if (h === "ready" || h === "checklist") return renderReady();
+    if (h === "variable" || h === "variable-overview") return renderVariable("overview");
+    if (h === "variable-sheet" || h === "variable-points") return renderVariable("sheet");
+    if (h === "variable-detail") return renderVariable("detail");
+    if (h === "variable-review") return renderVariable("review");
     return false;
   }
 
-  window.STUDY_HUB = { renderSummary, renderReady, applyHash };
+  window.STUDY_HUB = { renderSummary, renderReady, renderVariable, applyHash };
 })();
