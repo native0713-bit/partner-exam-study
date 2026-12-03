@@ -127,7 +127,7 @@ select,input[type=text],input[type=date]{
 .choice.right{border-color:var(--ok);background:var(--ok-bg)}
 .choice.wrong{border-color:var(--bad);background:var(--bad-bg)}
 .feedback{border-radius:16px;padding:12px;margin:10px 0;font-size:.95rem;display:flex;gap:10px;align-items:center}
-.feedback .yy-mascot{width:64px;height:77px;flex:0 0 auto}
+.feedback .yy-mascot{width:72px;height:95px;flex:0 0 auto;object-fit:contain}
 .feedback.ok{background:var(--ok-bg);color:#145c32}
 .feedback.bad{background:var(--bad-bg);color:#8b1e1e}
 .expl{background:#f7fbff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0;white-space:pre-wrap;font-size:.92rem}
@@ -211,7 +211,7 @@ h1,h2{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 
 /* —— cute home —— */
 .yy-hero{display:flex;gap:8px;align-items:flex-end;margin:0 0 12px}
-.yy-hero .yy-mascot{flex:0 0 auto;width:112px;height:134px;filter:drop-shadow(0 8px 10px rgba(11,42,74,.12));animation:yy-bob 2.8s ease-in-out infinite}
+.yy-hero .yy-mascot{flex:0 0 auto;width:112px;height:148px;object-fit:contain;filter:drop-shadow(0 8px 12px rgba(11,42,74,.16));animation:yy-float 3.2s ease-in-out infinite}
 .yy-bubble{position:relative;background:#fff;border-radius:20px;padding:12px 14px;box-shadow:var(--shadow);border:1px solid var(--sky-mid);flex:1;margin-bottom:18px}
 .yy-bubble p{margin:0;font-weight:700;color:var(--navy);letter-spacing:-.02em}
 .yy-bubble:after{content:"";position:absolute;left:-8px;bottom:22px;width:16px;height:16px;background:#fff;border-left:1px solid var(--sky-mid);border-bottom:1px solid var(--sky-mid);transform:rotate(45deg)}
@@ -248,7 +248,7 @@ h1,h2{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 
 /* result */
 .result-hero{display:flex;flex-direction:column;align-items:center;gap:6px}
-.result-hero .yy-mascot{width:132px;height:158px}
+.result-hero .yy-mascot{width:150px;height:198px;object-fit:contain;animation:yy-float 3.2s ease-in-out infinite}
 .next-steps{display:grid;gap:8px;margin-top:12px}
 .dday{display:inline-flex;align-items:center;gap:6px;background:#08324D;color:#fff;border-radius:999px;padding:6px 12px;font-weight:800;font-size:.85rem}
 
@@ -291,9 +291,38 @@ h1,h2{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   0%,100%{transform:translateY(0)}
   50%{transform:translateY(-6px)}
 }
+@keyframes yy-float{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-8px)}
+}
+.yy-mascot{object-fit:contain;background:transparent;vertical-align:bottom;filter:drop-shadow(0 6px 10px rgba(11,42,74,.14));animation:yy-float 3.2s ease-in-out infinite}
+.brand-mark{border-radius:12px;background:#4FB3E8;object-fit:cover}
+.yy-top-mascot{width:52px;height:68px;object-fit:contain}
+.profile-card .yy-mascot{width:120px;height:158px}
+.eval-card{display:flex;gap:10px;align-items:flex-start}
+.eval-card .yy-mascot{width:88px;height:116px;flex:0 0 auto}
+.eval-list{margin:6px 0 0;padding-left:1.1rem}
+.eval-list li{margin:3px 0}
+.profile-actions{display:grid;gap:8px;margin-top:12px}
+.consent-box{background:#fff8e6;border:1px solid #f0e0a8;border-radius:16px;padding:12px;margin:12px 0;font-size:.85rem}
+.consent-box label{display:flex;gap:10px;align-items:flex-start;font-weight:700;cursor:pointer}
+.consent-box input{margin-top:3px;width:22px;height:22px;flex:0 0 auto}
+.admin-wrap{overflow-x:auto}
+.admin-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.admin-table th,.admin-table td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.admin-table th{background:var(--sky-soft);color:var(--navy);position:sticky;top:0}
+.admin-table tr{cursor:pointer}
+.admin-table tr:hover{background:var(--sky-soft)}
+.flag-warn{background:#FFF4E5;color:#9A3B00;border-radius:999px;padding:2px 8px;font-size:.72rem;font-weight:800}
+.flag-focus{background:#FDECEC;color:#8b1e1e;border-radius:999px;padding:2px 8px;font-size:.72rem;font-weight:800}
+.flag-ok{background:#E6F7EE;color:#145c32;border-radius:999px;padding:2px 8px;font-size:.72rem;font-weight:800}
+.kakao-draft{white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;font-size:.9rem}
+.admin-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.sync-dot{display:inline-block;font-size:.75rem;color:var(--muted);margin-left:6px}
 @media (prefers-reduced-motion: reduce){
   .yy-mascot,.yy-confetti i,.btn,.yy-toast{animation:none !important;transition:none !important}
 }
+
 
 .contact-card{
   display:flex;gap:12px;align-items:center;

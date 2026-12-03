@@ -2,3 +2,10 @@
 *.pdf
 .env
 *.pem
+
+# worker secrets and local state — never commit
+worker/.dev.vars
+worker/.wrangler
+worker/local-data.json
+*.pem
+.env

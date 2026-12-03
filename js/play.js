@@ -96,125 +96,35 @@
     return LINES[i % LINES.length];
   }
 
-  /* —— 양양이 SVG (공식 양양이: 크림색 털, 남색 후드, 금색 별) —— */
+  const MASCOT_SRC = {
+    happy: "img/mascot/happy.webp",
+    thumbs: "img/mascot/thumbs.webp",
+    wink: "img/mascot/wink.webp",
+    point: "img/mascot/point.webp",
+    think: "img/mascot/think.webp",
+    worry: "img/mascot/worry.webp",
+    shock: "img/mascot/shock.webp"
+  };
+  const EXPR_ALIAS = { joy: "happy", cheer: "wink", sad: "worry", sleepy: "think" };
+  const EXPR_LABEL = {
+    happy: "기뻐하는 양양이",
+    thumbs: "칭찬하는 양양이",
+    wink: "응원하는 양양이",
+    point: "안내하는 양양이",
+    think: "생각하는 양양이",
+    worry: "아쉬워하는 양양이",
+    shock: "놀란 양양이"
+  };
+  function resolveExpr(expr) {
+    return MASCOT_SRC[expr] ? expr : (EXPR_ALIAS[expr] || "happy");
+  }
   function mascot(expr, opts) {
     opts = opts || {};
+    const e = resolveExpr(expr);
     const size = opts.size || 140;
-    const label =
-      expr === "joy" ? "기뻐하는 양양이" :
-      expr === "sad" ? "아쉬워하는 양양이" :
-      expr === "sleepy" ? "졸린 양양이" : "응원하는 양양이";
-    const cap = expr === "sleepy" || expr === "cheer";
-    let eyes, mouth, brows, extra = "", arms;
-
-    if (expr === "joy") {
-      brows = "";
-      eyes = `<path d="M68 92 q12 -10 24 0" fill="none" stroke="#2A1A12" stroke-width="4" stroke-linecap="round"/>
-        <path d="M108 92 q12 -10 24 0" fill="none" stroke="#2A1A12" stroke-width="4" stroke-linecap="round"/>`;
-      mouth = `<path d="M88 112 q12 16 24 0" fill="#F06A7A" stroke="#2A1A12" stroke-width="2"/>
-        <ellipse cx="100" cy="116" rx="6" ry="4" fill="#E24B62"/>`;
-      arms = `<g class="arm-l up">
-          <rect x="28" y="118" width="22" height="36" rx="11" fill="#163A63"/>
-          <circle cx="39" cy="112" r="12" fill="#FFF3E0"/>
-        </g>
-        <g class="arm-r up">
-          <rect x="150" y="118" width="22" height="36" rx="11" fill="#163A63"/>
-          <circle cx="161" cy="112" r="12" fill="#FFF3E0"/>
-        </g>`;
-    } else if (expr === "sad") {
-      brows = `<path d="M70 80 q14 8 24 2" fill="none" stroke="#2A1A12" stroke-width="3" stroke-linecap="round"/>
-        <path d="M106 82 q10 6 24 -2" fill="none" stroke="#2A1A12" stroke-width="3" stroke-linecap="round"/>`;
-      eyes = `<circle cx="80" cy="96" r="9" fill="#2A1A12"/><circle cx="83" cy="93" r="3" fill="#fff"/>
-        <circle cx="120" cy="96" r="9" fill="#2A1A12"/><circle cx="123" cy="93" r="3" fill="#fff"/>
-        <path d="M74 108 q6 6 10 0" fill="none" stroke="#7EC8EE" stroke-width="3" stroke-linecap="round"/>
-        <path d="M114 108 q6 6 10 0" fill="none" stroke="#7EC8EE" stroke-width="3" stroke-linecap="round"/>`;
-      mouth = `<path d="M90 124 q10 -8 20 0" fill="none" stroke="#2A1A12" stroke-width="3" stroke-linecap="round"/>`;
-      arms = `<g class="arm-together">
-          <rect x="78" y="150" width="18" height="28" rx="9" fill="#163A63"/>
-          <rect x="104" y="150" width="18" height="28" rx="9" fill="#163A63"/>
-          <circle cx="87" cy="148" r="9" fill="#FFF3E0"/>
-          <circle cx="113" cy="148" r="9" fill="#FFF3E0"/>
-        </g>`;
-    } else if (expr === "sleepy") {
-      brows = "";
-      eyes = `<path d="M68 96 q12 6 24 0" fill="none" stroke="#2A1A12" stroke-width="4" stroke-linecap="round"/>
-        <path d="M108 96 q12 6 24 0" fill="none" stroke="#2A1A12" stroke-width="4" stroke-linecap="round"/>`;
-      mouth = `<ellipse cx="100" cy="118" rx="7" ry="5" fill="#2A1A12"/>`;
-      extra = `<g class="zzz" fill="#4FB3E8" font-family="ui-rounded, system-ui, sans-serif" font-weight="800">
-          <text x="158" y="70" font-size="16">z</text>
-          <text x="170" y="56" font-size="20">z</text>
-          <text x="184" y="40" font-size="24">z</text>
-        </g>`;
-      arms = `<g>
-          <rect x="36" y="148" width="22" height="34" rx="11" fill="#163A63"/>
-          <circle cx="47" cy="184" r="11" fill="#FFF3E0"/>
-          <rect x="142" y="148" width="22" height="34" rx="11" fill="#163A63"/>
-          <circle cx="153" cy="184" r="11" fill="#FFF3E0"/>
-        </g>`;
-    } else {
-      /* cheer */
-      brows = `<path d="M68 80 q12 -6 24 0" fill="none" stroke="#2A1A12" stroke-width="3" stroke-linecap="round"/>
-        <path d="M108 80 q12 -6 24 0" fill="none" stroke="#2A1A12" stroke-width="3" stroke-linecap="round"/>`;
-      eyes = `<circle cx="80" cy="96" r="10" fill="#2A1A12"/><circle cx="83" cy="92" r="3.4" fill="#fff"/><circle cx="77" cy="98" r="1.6" fill="#fff"/>
-        <circle cx="120" cy="96" r="10" fill="#2A1A12"/><circle cx="123" cy="92" r="3.4" fill="#fff"/><circle cx="117" cy="98" r="1.6" fill="#fff"/>`;
-      mouth = `<path d="M88 112 q12 14 24 0" fill="#F06A7A" stroke="#2A1A12" stroke-width="2"/>`;
-      arms = `<g class="thumb">
-          <rect x="148" y="132" width="22" height="36" rx="11" fill="#163A63"/>
-          <circle cx="170" cy="128" r="11" fill="#FFF3E0"/>
-          <rect x="166" y="108" width="9" height="18" rx="4.5" fill="#FFF3E0"/>
-          <rect x="36" y="148" width="22" height="34" rx="11" fill="#163A63"/>
-          <circle cx="47" cy="184" r="11" fill="#FFF3E0"/>
-        </g>`;
-    }
-
-    const capSvg = cap
-      ? `<g class="cap">
-          <rect x="64" y="28" width="72" height="10" rx="2" fill="#0B2A4A"/>
-          <polygon points="100,8 148,30 52,30" fill="#163A63"/>
-          <circle cx="100" cy="8" r="4" fill="#F5C518"/>
-          <path d="M148 30 q16 10 8 28" fill="none" stroke="#F5C518" stroke-width="3"/>
-          <circle cx="154" cy="60" r="5" fill="#F5C518"/>
-        </g>`
-      : "";
-
-    return `<svg class="yy-mascot yy-${expr} ${opts.className || ""}" viewBox="0 0 200 240" width="${size}" height="${Math.round(size * 1.2)}" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg">
-      <ellipse cx="100" cy="226" rx="46" ry="8" fill="rgba(11,42,74,.12)"/>
-      <ellipse cx="44" cy="108" rx="22" ry="28" fill="#FFF3E0" transform="rotate(-18 44 108)"/>
-      <ellipse cx="44" cy="108" rx="12" ry="16" fill="#FFC6C8" transform="rotate(-18 44 108)"/>
-      <ellipse cx="156" cy="108" rx="22" ry="28" fill="#FFF3E0" transform="rotate(18 156 108)"/>
-      <ellipse cx="156" cy="108" rx="12" ry="16" fill="#FFC6C8" transform="rotate(18 156 108)"/>
-      <g class="wool" fill="#FFF8EE" stroke="#F0E2CC" stroke-width="1">
-        <circle cx="100" cy="52" r="22"/>
-        <circle cx="74" cy="58" r="18"/>
-        <circle cx="126" cy="58" r="18"/>
-        <circle cx="60" cy="78" r="16"/>
-        <circle cx="140" cy="78" r="16"/>
-        <circle cx="86" cy="44" r="14"/>
-        <circle cx="114" cy="44" r="14"/>
-        <circle cx="100" cy="38" r="12"/>
-      </g>
-      <ellipse cx="100" cy="102" rx="46" ry="40" fill="#FFF3E0"/>
-      <circle cx="72" cy="112" r="10" fill="#FFC6C8" opacity=".85"/>
-      <circle cx="128" cy="112" r="10" fill="#FFC6C8" opacity=".85"/>
-      ${brows}${eyes}
-      <ellipse cx="100" cy="108" rx="7" ry="5.5" fill="#5A3A28"/>
-      ${mouth}
-      ${capSvg}
-      <path d="M58 148 q0 -28 42 -28 q42 0 42 28 v46 q0 16 -42 16 q-42 0 -42 -16z" fill="#163A63"/>
-      <path d="M78 124 q22 -8 44 0" fill="none" stroke="#0B2A4A" stroke-width="6" stroke-linecap="round"/>
-      <circle cx="90" cy="136" r="3" fill="#F5C518"/>
-      <circle cx="110" cy="136" r="3" fill="#F5C518"/>
-      <path d="M90 136 q10 14 20 0" fill="none" stroke="#F7F1E6" stroke-width="2"/>
-      <rect x="86" y="154" width="28" height="18" rx="6" fill="#0B2A4A"/>
-      <polygon points="128,150 138,156 128,162" fill="#F5C518" stroke="#C49212" stroke-width="1"/>
-      ${arms}
-      <ellipse cx="78" cy="206" rx="16" ry="12" fill="#FFF3E0"/>
-      <ellipse cx="122" cy="206" rx="16" ry="12" fill="#FFF3E0"/>
-      <ellipse cx="76" cy="218" rx="16" ry="9" fill="#163A63"/>
-      <ellipse cx="124" cy="218" rx="16" ry="9" fill="#163A63"/>
-      <ellipse cx="148" cy="190" rx="14" ry="10" fill="#FFF8EE"/>
-      ${extra}
-    </svg>`;
+    const h = Math.round(size * 1.32);
+    const cls = "yy-mascot yy-" + e + (opts.className ? " " + opts.className : "");
+    return `<img class="${cls}" src="${MASCOT_SRC[e]}" width="${size}" height="${h}" alt="${EXPR_LABEL[e] || "양양이"}" decoding="async">`;
   }
 
   function bubble(text) {
@@ -383,9 +293,9 @@
 
   function homeExpr(p) {
     p = rollover(p || play());
-    if ((p.today.solved || 0) >= 10) return "joy";
-    if (!(p.today.solved || 0) && (p.streak || 0) === 0) return "sleepy";
-    return "cheer";
+    if ((p.today.solved || 0) >= 10) return "happy";
+    if (!(p.today.solved || 0) && (p.streak || 0) === 0) return "think";
+    return "happy";
   }
 
   function greeting(name) {
@@ -420,6 +330,7 @@
     xpInto,
     dailyLine,
     mascot,
+    resolveExpr,
     bubble,
     recordAnswer,
     recordExam,

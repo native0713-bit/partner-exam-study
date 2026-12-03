@@ -129,7 +129,7 @@
     setView("home");
     if (history.replaceState) history.replaceState(null, "", location.pathname + location.search);
     const s = state();
-    const name = s.nickname || "";
+    const name = (s.profile && s.profile.name) || s.nickname || "";
     const hist = s.history || [];
     const wrong = (s.wrong || []).length;
     const marks = (s.bookmarks || []).length;
@@ -204,6 +204,7 @@
         <h3 class="subh">과목별 최고 점수</h3>
         <div class="prog-list">${progHtml}</div>
         <p class="week-note">이번 주 푼 문제 ${week.solved}개 · 공부 모드 정답률 ${week.solved ? week.rate + "%" : "—"} · 점수는 참고용이며 합격을 보장하지 않습니다.</p>
+        ${window.YY_SYNC && window.YY_SYNC.evalCard ? window.YY_SYNC.evalCard() : ""}
         ${resumeCard()}
         <div class="more-links">
           <button class="btn btn-ghost" data-go="study">회차 공부</button>
@@ -212,6 +213,7 @@
           <button class="btn btn-ghost" data-go="history">기록 ${hist.length ? "(" + hist.length + ")" : ""}</button>
           <button class="btn btn-ghost" data-go="marks">북마크 ${marks ? "(" + marks + ")" : ""}</button>
           <button class="btn btn-ghost" data-go="guide">시험 개요</button>
+          <button class="btn btn-ghost" data-go="profile">내 프로필</button>
         </div>
         <label class="field" for="nick">호칭 또는 별명 (선택, 기기에만 저장)</label>
         <input id="nick" type="text" maxlength="20" placeholder="예: 김후보" value="${escapeHtml(name)}">
@@ -445,7 +447,7 @@
       save({ resume: null });
       const Y = window.YY_PLAY || {};
       app.innerHTML = `<section class="card score-box result-hero">
-        ${Y.mascot ? Y.mascot("joy", { size: 132 }) : ""}
+        ${Y.mascot ? Y.mascot("happy", { size: 132 }) : ""}
         <h2>공부를 마쳤습니다</h2>
         <p>오답노트에서 틀린 문제만 다시 풀 수 있습니다.</p>
         <div class="next-steps">
@@ -464,7 +466,10 @@
     const combo = session.combo || 0;
     app.innerHTML = `
       <div class="topbar">
-        <div><b>${escapeHtml(q.회차)}</b><div class="tiny">${escapeHtml(q.과목영역 || "")} · ${n}/${tot}</div></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          ${window.YY_PLAY && window.YY_PLAY.mascot ? window.YY_PLAY.mascot(revealed ? (pick && pick === String(q.정답) ? "happy" : "worry") : "think", { size: 48, className: "yy-top-mascot" }) : ""}
+          <div><b>${escapeHtml(q.회차)}</b><div class="tiny">${escapeHtml(q.과목영역 || "")} · ${n}/${tot}</div></div>
+        </div>
         <div style="display:flex;align-items:center;gap:6px">
           ${combo >= 2 ? `<span class="combo-pill">🔥 ${combo}연속</span>` : ""}
           <button class="star ${isMarked(q.id) ? "on" : ""}" id="star" aria-label="북마크">★</button>
@@ -536,7 +541,9 @@
           if (!session.scored) session.scored = {};
           if (!session.scored[q.id]) {
             session.scored[q.id] = true;
-            session.combo = ok ? (session.combo || 0) + 1 : 0;
+            const prevCombo = session.combo || 0;
+            session.combo = ok ? prevCombo + 1 : 0;
+            session._brokeCombo = ok ? 0 : prevCombo;
             const Y = window.YY_PLAY;
             if (Y && Y.recordAnswer) {
               const ev = Y.recordAnswer(ok, { combo: session.combo, clearedWrong: hadWrong });
@@ -565,10 +572,11 @@
       ? `정답입니다. (${CIRC[q.정답] || q.정답}번)`
       : `오답입니다. 정답은 <b>${CIRC[q.정답] || q.정답}</b>번입니다.`;
     const Y = window.YY_PLAY || {};
-    const expr = !pick ? "cheer" : ok ? "joy" : "sad";
+    const broken = session && !ok && pick && (session._brokeCombo || 0) >= 3;
+    const expr = !pick ? "think" : ok ? "happy" : broken ? "shock" : "worry";
     const cheer = !pick ? "정답을 확인해 볼까요?" : ok
       ? (session && session.combo >= 3 ? "연속 정답! 이 리듬 좋아요." : "잘했어요! 이 느낌 그대로예요.")
-      : "아쉬워요. 해설을 보면 다음엔 더 가까워져요.";
+      : broken ? "연속이 끊겼어요. 해설 보고 다시 이어가면 돼요." : "아쉬워요. 해설을 보면 다음엔 더 가까워져요.";
     box.innerHTML = `<div class="feedback ${ok ? "ok" : !pick ? "" : "bad"}">${Y.mascot ? Y.mascot(expr, { size: 64 }) : ""}<div><b>${cheer}</b><div>${msg}</div></div></div>
       ${q.해설 ? `<div class="expl"><b>해설</b><br>${escapeHtml(q.해설)}</div>` : `<p class="tiny">이 문항의 짧은 해설 문구가 없는 경우, 아래 해설 원문에서 해당 번호를 찾아 보세요.</p>`}
       ${q.해설이미지 ? `<details class="tiny" style="margin-top:8px"><summary>해설 원문 페이지 보기</summary><img class="q-img" alt="해설 페이지" src="${q.해설이미지}" style="margin-top:8px"></details>` : ""}`;
@@ -733,7 +741,7 @@
       : rec.pass
       ? "합격선에 닿았어요. 컨디션에 따라 결과는 달라질 수 있으니, 약한 부분만 한 번 더 봐 주세요."
       : "조금 아쉬워요. 오답부터 다시 보면 점수가 쌓여요. 한 문제씩이면 충분해요.";
-    const expr = rec.pass ? "joy" : rec.both ? "cheer" : "sad";
+    const expr = rec.pass ? "happy" : rec.both ? "point" : "worry";
     const ring = Y.ring && !rec.both ? Y.ring(rec.total || 0, 100, (rec.total || 0) + "점", rec.pass ? "#0F8A4B" : "#4FB3E8") : "";
     const week = Y.weekReport ? Y.weekReport() : null;
     const weekHtml = week ? `<p class="week-note">이번 주 푼 문제 ${week.solved}개 · 공부 모드 정답률 ${week.solved ? week.rate + "%" : "—"}</p>` : "";
@@ -879,6 +887,7 @@
     if (name === "study") return picker("study");
     if (name === "exam") return picker("exam");
     if (name === "wrong") return wrongView();
+    if (name === "profile") return window.YY_SYNC && window.YY_SYNC.renderProfile();
     if (name === "today10") return startToday10();
     if (name === "marks") return marksView();
     if (name === "history") return historyView();
@@ -907,13 +916,23 @@
 
   loadBank().then((b) => {
     BANK = b;
-    const opened = window.STUDY_HUB && window.STUDY_HUB.applyHash();
-    if (opened === false || opened == null) home();
+    const start = () => {
+      const opened = window.STUDY_HUB && window.STUDY_HUB.applyHash();
+      if (opened === false || opened == null) {
+        if (window.YY_ADMIN && window.YY_ADMIN.apply && window.YY_ADMIN.apply()) return;
+        if (window.YY_SYNC && window.YY_SYNC.needsProfile()) return window.YY_SYNC.renderProfile();
+        home();
+      }
+    };
+    setTimeout(start, 0);
   }).catch((err) => {
     app.innerHTML = `<section class="card"><h2>문제은행을 불러오지 못했습니다</h2><p class="muted">${escapeHtml(err.message)}</p></section>`;
   });
 
   window.addEventListener("hashchange", () => {
+    if (window.YY_ADMIN && window.YY_ADMIN.apply && window.YY_ADMIN.apply()) return;
+    const h = (location.hash || "").replace(/^#/, "");
+    if (h === "profile" && window.YY_SYNC) return window.YY_SYNC.renderProfile();
     if (window.STUDY_HUB && window.STUDY_HUB.applyHash()) return;
   });
 
