@@ -127,33 +127,97 @@
 
   function home() {
     setView("home");
+    if (history.replaceState) history.replaceState(null, "", location.pathname + location.search);
     const s = state();
     const name = s.nickname || "";
     const hist = s.history || [];
     const wrong = (s.wrong || []).length;
     const marks = (s.bookmarks || []).length;
+    const Y = window.YY_PLAY || {};
+    const p = Y.rollover ? Y.rollover(Y.play()) : { today: { solved: 0 }, streak: 0, xp: 0, badges: {} };
+    const expr = Y.homeExpr ? Y.homeExpr(p) : "cheer";
+    const line = Y.dailyLine ? Y.dailyLine() : "오늘도 한 걸음이면 충분해요.";
+    const greet = Y.greeting ? Y.greeting(name) : (name ? name + "님, 안녕하세요." : "안녕하세요.");
+    const dDay = (function () {
+      if (!s.examDate) return "";
+      const iso = s.examDate;
+      const parts = iso.split("-").map(Number);
+      if (parts.length !== 3) return "";
+      const today = Y.seoulDate ? Y.seoulDate() : new Date().toISOString().slice(0, 10);
+      const a = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+      const tp = today.split("-").map(Number);
+      const b = Date.UTC(tp[0], tp[1] - 1, tp[2]);
+      const n = Math.round((a - b) / 86400000);
+      if (n > 0) return `<span class="dday">시험일 D-${n}</span>`;
+      if (n === 0) return `<span class="dday">오늘이 시험일이에요</span>`;
+      return "";
+    })();
+    const goal = Math.min(10, p.today.solved || 0);
+    const ring = Y.ring ? Y.ring(goal, 10, goal + "/10", "#4FB3E8") : "";
+    const lv = Y.levelOf ? Y.levelOf(p.xp) : 1;
+    const into = Y.xpInto ? Y.xpInto(p.xp) : 0;
+    const week = Y.weekReport ? Y.weekReport(p) : { solved: 0, rate: 0 };
+    const prog = Y.subjectProgress ? Y.subjectProgress() : {};
+    const progHtml = ["생명", "손해", "변액"].map((sub) => {
+      const g = prog[sub] || { n: 0, best: 0, line: sub === "변액" ? 70 : 60 };
+      const pct = g.line ? Math.min(100, Math.round(((g.best || 0) / 100) * 100)) : 0;
+      const tag = sub === "생명" ? "tag-life" : sub === "손해" ? "tag-nonlife" : "tag-var";
+      const best = g.n ? (g.best + "점") : "아직 없음";
+      return `<div class="prog-item"><span class="tag ${tag}">${sub}</span>
+        <div class="prog-meter ${tag.replace("tag-","")}"><span style="width:${pct}%"></span></div>
+        <span class="tiny">${best}${g.n ? " · " + g.n + "회" : ""}</span></div>`;
+    }).join("");
+    const badgeHtml = (Y.BADGES || []).map((b) => {
+      const on = p.badges && p.badges[b.id];
+      return `<span class="mini-badge ${on ? "" : "off"}" title="${escapeHtml(b.desc)}">${b.icon} ${escapeHtml(b.name)}</span>`;
+    }).join("");
     app.innerHTML = `
       <section class="card">
-        <h2>시작하기</h2>
-        <p class="muted">링크만 열면 바로 공부할 수 있습니다. 점수는 이 휴대폰·컴퓨터에만 남습니다.</p>
-        <p class="install-tip">휴대폰에서는 브라우저 메뉴의 ‘홈 화면에 추가’(또는 ‘앱 설치’)를 누르면 앱처럼 열립니다.</p>
-        <label class="field" for="nick">호칭 또는 별명 (선택, 기기에만 저장)</label>
-        <input id="nick" type="text" maxlength="20" placeholder="예: 김후보" value="${escapeHtml(name)}">
-        <div class="hero-actions">
-          <button class="btn btn-main" data-go="study">공부하기</button>
-          <button class="btn btn-navy" data-go="exam">시험 보기</button>
+        <p class="home-greet">${greet} ${dDay}</p>
+        <div class="yy-hero">
+          ${Y.mascot ? Y.mascot(expr, { size: 112 }) : ""}
+          ${Y.bubble ? Y.bubble(line) : `<p class="muted">${escapeHtml(line)}</p>`}
         </div>
-        <div class="grid grid-2" style="margin-top:8px">
-          <button class="btn btn-soft" data-go="wrong">오답노트 ${wrong ? "(" + wrong + ")" : ""}</button>
+        <div class="stat-row">
+          <div class="stat flame"><div class="k">연속 학습</div><div class="v">${p.streak || 0}일 🔥</div></div>
+          <div class="stat"><div class="k">레벨</div><div class="v">Lv.${lv}</div></div>
+          <div class="stat"><div class="k">이번 주</div><div class="v">${week.solved}문제</div></div>
+        </div>
+        <div class="xp-wrap">
+          <div class="xp-top"><span>경험치</span><span>${into}/40</span></div>
+          <div class="xp-bar" role="img" aria-label="레벨 ${lv} 경험치 ${into} / 40"><span style="width:${(into/40)*100}%"></span></div>
+        </div>
+        <div class="goal-row">
+          ${ring}
+          <div>
+            <b>오늘의 목표 10문제</b>
+            <p class="tiny" style="margin:4px 0 0">지금 ${goal}문제 풀었어요. 조금 더 하면 목표에 닿아요.</p>
+          </div>
+        </div>
+        <div class="grid grid-2">
+          <button class="btn btn-main btn-go" data-go="today10"><span class="go-ico">🎯</span>오늘의 10문제<span class="go-sub">섞어서 가볍게</span></button>
+          <button class="btn btn-navy btn-go" data-go="exam"><span class="go-ico">📝</span>모의시험<span class="go-sub">시간 맞춰 한 회차</span></button>
+          <button class="btn btn-soft btn-go" data-go="wrong"><span class="go-ico">💪</span>오답 다시풀기<span class="go-sub">${wrong ? wrong + "문항 남음" : "비어 있어요"}</span></button>
+          <button class="btn btn-var btn-go" data-go="summary"><span class="go-ico">📘</span>요점정리<span class="go-sub">카드로 한 장씩</span></button>
+        </div>
+        ${Y.contactCard ? Y.contactCard("compact") : ""}
+        <h3 class="subh">과목별 최고 점수</h3>
+        <div class="prog-list">${progHtml}</div>
+        <p class="week-note">이번 주 푼 문제 ${week.solved}개 · 공부 모드 정답률 ${week.solved ? week.rate + "%" : "—"} · 점수는 참고용이며 합격을 보장하지 않습니다.</p>
+        ${resumeCard()}
+        <div class="more-links">
+          <button class="btn btn-ghost" data-go="study">회차 공부</button>
+          <button class="btn btn-ghost" data-go="variable">변액</button>
+          <button class="btn btn-ghost" data-go="ready">시험 전 체크</button>
           <button class="btn btn-ghost" data-go="history">기록 ${hist.length ? "(" + hist.length + ")" : ""}</button>
           <button class="btn btn-ghost" data-go="marks">북마크 ${marks ? "(" + marks + ")" : ""}</button>
-          <button class="btn btn-ghost" data-go="guide">시험 개요·공부 계획</button>
-          <button class="btn btn-soft" data-go="summary">핵심 요점정리</button>
-          <button class="btn btn-soft" data-go="ready">시험 전 체크·합격 관리</button>
-          <button class="btn btn-navy" data-go="variable">변액보험 판매자격</button>
+          <button class="btn btn-ghost" data-go="guide">시험 개요</button>
         </div>
+        <label class="field" for="nick">호칭 또는 별명 (선택, 기기에만 저장)</label>
+        <input id="nick" type="text" maxlength="20" placeholder="예: 김후보" value="${escapeHtml(name)}">
+        <p class="install-tip">링크만 열면 바로 공부할 수 있고, 기록은 이 기기에만 남습니다. 휴대폰에서는 ‘홈 화면에 추가’를 누르면 앱처럼 열립니다.</p>
+        <div class="badge-row">${badgeHtml}</div>
       </section>
-      ${resumeCard()}
       <section class="card">
         <h2>학습 자료</h2>
         <p class="tiny">아래 영상은 참고 강의입니다. 영상 속 문제는 저작권이 있어 이 앱 문제은행에 넣지 않았습니다.</p>
@@ -326,12 +390,21 @@
       idx: resumeIdx || 0,
       answers: {},
       revealed: {},
+      scored: {},
+      combo: 0,
       title,
     };
     save({
       resume: { ids: list.map((q) => q.id), idx: session.idx, title, mode: "study" },
     });
     renderStudy();
+  }
+
+  function startToday10() {
+    const pool = shuffle(qs().slice());
+    const list = pool.slice(0, 10);
+    if (!list.length) return alert("문항이 없습니다.");
+    startStudy(list, "오늘의 10문제", false, 0);
   }
 
   function resumeStudy() {
@@ -370,20 +443,30 @@
     const q = session.list[session.idx];
     if (!q) {
       save({ resume: null });
-      app.innerHTML = `<section class="card"><h2>공부를 마쳤습니다</h2>
+      const Y = window.YY_PLAY || {};
+      app.innerHTML = `<section class="card score-box result-hero">
+        ${Y.mascot ? Y.mascot("joy", { size: 132 }) : ""}
+        <h2>공부를 마쳤습니다</h2>
         <p>오답노트에서 틀린 문제만 다시 풀 수 있습니다.</p>
-        <button class="btn btn-main" id="toHome">처음으로</button></section>`;
+        <div class="next-steps">
+          <button class="btn btn-soft" id="toWrong">오답 다시 풀기</button>
+          <button class="btn btn-main" id="toHome">처음으로</button>
+        </div></section>`;
       document.getElementById("toHome").onclick = home;
+      const w=document.getElementById("toWrong");
+      if(w) w.onclick=()=>route("wrong");
       return;
     }
     const n = session.idx + 1,
       tot = session.list.length;
     const revealed = !!session.revealed[q.id];
     const pick = session.answers[q.id];
+    const combo = session.combo || 0;
     app.innerHTML = `
       <div class="topbar">
         <div><b>${escapeHtml(q.회차)}</b><div class="tiny">${escapeHtml(q.과목영역 || "")} · ${n}/${tot}</div></div>
-        <div>
+        <div style="display:flex;align-items:center;gap:6px">
+          ${combo >= 2 ? `<span class="combo-pill">🔥 ${combo}연속</span>` : ""}
           <button class="star ${isMarked(q.id) ? "on" : ""}" id="star" aria-label="북마크">★</button>
         </div>
       </div>
@@ -447,8 +530,20 @@
         if (session.mode === "study") {
           session.revealed[q.id] = true;
           const ok = b.dataset.k === String(q.정답);
+          const hadWrong = ok && (state().wrong || []).some((x) => x.id === q.id);
           if (!ok) addWrong(q);
           else removeWrong(q.id);
+          if (!session.scored) session.scored = {};
+          if (!session.scored[q.id]) {
+            session.scored[q.id] = true;
+            session.combo = ok ? (session.combo || 0) + 1 : 0;
+            const Y = window.YY_PLAY;
+            if (Y && Y.recordAnswer) {
+              const ev = Y.recordAnswer(ok, { combo: session.combo, clearedWrong: hadWrong });
+              if (ok) Y.confetti && Y.confetti();
+              if (ev && (ev.levelUp || (ev.newBadges && ev.newBadges.length))) Y.toastBadges(ev.newBadges, ev.levelUp);
+            }
+          }
           document.getElementById("choices").innerHTML = choiceBtns(q, b.dataset.k, true);
           bindChoices(q, true);
           showFeedback(q, b.dataset.k);
@@ -469,7 +564,12 @@
       : ok
       ? `정답입니다. (${CIRC[q.정답] || q.정답}번)`
       : `오답입니다. 정답은 <b>${CIRC[q.정답] || q.정답}</b>번입니다.`;
-    box.innerHTML = `<div class="feedback ${ok ? "ok" : "bad"}">${msg}</div>
+    const Y = window.YY_PLAY || {};
+    const expr = !pick ? "cheer" : ok ? "joy" : "sad";
+    const cheer = !pick ? "정답을 확인해 볼까요?" : ok
+      ? (session && session.combo >= 3 ? "연속 정답! 이 리듬 좋아요." : "잘했어요! 이 느낌 그대로예요.")
+      : "아쉬워요. 해설을 보면 다음엔 더 가까워져요.";
+    box.innerHTML = `<div class="feedback ${ok ? "ok" : !pick ? "" : "bad"}">${Y.mascot ? Y.mascot(expr, { size: 64 }) : ""}<div><b>${cheer}</b><div>${msg}</div></div></div>
       ${q.해설 ? `<div class="expl"><b>해설</b><br>${escapeHtml(q.해설)}</div>` : `<p class="tiny">이 문항의 짧은 해설 문구가 없는 경우, 아래 해설 원문에서 해당 번호를 찾아 보세요.</p>`}
       ${q.해설이미지 ? `<details class="tiny" style="margin-top:8px"><summary>해설 원문 페이지 보기</summary><img class="q-img" alt="해설 페이지" src="${q.해설이미지}" style="margin-top:8px"></details>` : ""}`;
   }
@@ -597,6 +697,12 @@
       const pick = session.answers[q.id];
       if (pick && pick !== String(q.정답)) addWrong(q);
     });
+    const Y = window.YY_PLAY;
+    if (Y && Y.recordExam) {
+      const ev = Y.recordExam(rec);
+      if (rec.pass && Y.confetti) Y.confetti();
+      if (ev && ev.newBadges && ev.newBadges.length) Y.toastBadges(ev.newBadges);
+    }
     showResult(rec);
   }
 
@@ -606,6 +712,7 @@
     const d = rec.detail || {};
     let extra = "";
     const line = rec.subject === "변액" ? 70 : 60;
+    const Y = window.YY_PLAY || {};
     if (rec.subject === "변액") {
       const first = (session.list || [])[0];
       const practice = first && first.회차_id === "variable-practice-1";
@@ -613,14 +720,30 @@
         ? `<p class="tiny">요점 기반 연습문제이며 실제 기출이 아닙니다. 합격선은 100점 만점에 70점(문항당 2.5점)입니다.</p>`
         : `<p class="tiny">제공된 변액보험 모의고사(공통)입니다. 협회 공식 기출·정답표가 아닙니다. 합격선은 100점 만점에 70점(문항당 2.5점)입니다.</p>`;
     } else if (rec.subject === "생명") {
-      extra = `<p>생명보험 ${d.life}점 ${d.passLife ? "<span class='pass'>합격</span>" : "<span class='fail'>불합격</span>"}
-        · 제3보험 ${d.third}점 ${d.passThird ? "<span class='pass'>합격</span>" : "<span class='fail'>불합격</span>"}</p>
+      extra = `<p>생명보험 ${d.life}점 ${d.passLife ? "<span class='pass'>합격선 통과</span>" : "<span class='fail'>합격선 미달</span>"}
+        · 제3보험 ${d.third}점 ${d.passThird ? "<span class='pass'>합격선 통과</span>" : "<span class='fail'>합격선 미달</span>"}</p>
         <p class="tiny">응시 범위에 따라 해당 과목만 보면 됩니다. 합격선은 각 100점 만점에 60점입니다.</p>`;
     } else {
-      extra = `<p>손해보험 ${d.property}점 ${d.passP ? "<span class='pass'>합격</span>" : "<span class='fail'>불합격</span>"}
-        · 제3보험 ${d.third}점 ${d.passT ? "<span class='pass'>합격</span>" : "<span class='fail'>불합격</span>"}</p>
+      extra = `<p>손해보험 ${d.property}점 ${d.passP ? "<span class='pass'>합격선 통과</span>" : "<span class='fail'>합격선 미달</span>"}
+        · 제3보험 ${d.third}점 ${d.passT ? "<span class='pass'>합격선 통과</span>" : "<span class='fail'>합격선 미달</span>"}</p>
         <p class="tiny">응시 범위에 따라 해당 과목만 보면 됩니다. 합격선은 각 100점 만점에 60점입니다.</p>`;
     }
+    const encourage = rec.both
+      ? "과목별로 합격선을 확인해 보세요. 부족한 쪽만 다시 보면 좋아요."
+      : rec.pass
+      ? "합격선에 닿았어요. 컨디션에 따라 결과는 달라질 수 있으니, 약한 부분만 한 번 더 봐 주세요."
+      : "조금 아쉬워요. 오답부터 다시 보면 점수가 쌓여요. 한 문제씩이면 충분해요.";
+    const expr = rec.pass ? "joy" : rec.both ? "cheer" : "sad";
+    const ring = Y.ring && !rec.both ? Y.ring(rec.total || 0, 100, (rec.total || 0) + "점", rec.pass ? "#0F8A4B" : "#4FB3E8") : "";
+    const week = Y.weekReport ? Y.weekReport() : null;
+    const weekHtml = week ? `<p class="week-note">이번 주 푼 문제 ${week.solved}개 · 공부 모드 정답률 ${week.solved ? week.rate + "%" : "—"}</p>` : "";
+    const next = rec.pass
+      ? `<button class="btn btn-main" id="nextExam">다른 회차 모의시험</button>
+         <button class="btn btn-soft" id="nextWrong">오답 복습</button>
+         <button class="btn btn-ghost" id="home">처음으로</button>`
+      : `<button class="btn btn-main" id="nextWrong">오답부터 다시 풀기</button>
+         <button class="btn btn-soft" id="nextSum">요점 카드 보기</button>
+         <button class="btn btn-ghost" id="home">처음으로</button>`;
     const rows = (session.list || [])
       .map((q) => {
         const pick = rec.answers[q.id] || "—";
@@ -629,17 +752,28 @@
           <button class="chip" data-id="${q.id}">해설</button></div>`;
       })
       .join("");
-    app.innerHTML = `<section class="card score-box">
+    app.innerHTML = `<section class="card score-box result-hero">
+        ${Y.mascot ? Y.mascot(expr, { size: 132 }) : ""}
         <div class="tiny">${escapeHtml(rec.title)} ${rec.auto ? "· 시간 종료로 자동 제출" : ""}</div>
-        <div class="big">${rec.both ? "" : rec.total+"점"}</div>
-        <div>${rec.both ? "" : (rec.pass ? "<span class='pass'>합격선 통과</span>" : "<span class='fail'>합격선 미달</span>")+" ("+(rec.subject==="변액"?70:60)+"점)"}</div>
+        ${ring}
+        <div class="big">${rec.both ? "" : ""}</div>
+        <div>${rec.both ? "" : (rec.pass ? "<span class='pass'>합격선 통과</span>" : "<span class='fail'>합격선 미달</span>")+" ("+line+"점)"}</div>
+        <p>${encourage}</p>
         ${extra}
-        <button class="btn btn-main" id="rev">문항별 해설 보기</button>
-        <button class="btn btn-ghost" id="home" style="margin-top:8px">처음으로</button>
+        ${weekHtml}
+        <p class="tiny">이 점수는 연습 결과이며, 실제 합격을 보장하거나 예측하지 않습니다.</p>
+        <button class="btn btn-soft" id="rev">문항별 해설 보기</button>
+        <div class="next-steps">${next}</div>
       </section>
       <section class="card hidden" id="revBox"><h2>문항 리뷰</h2>${rows}</section>`;
     document.getElementById("home").onclick = home;
     document.getElementById("rev").onclick = () => document.getElementById("revBox").classList.remove("hidden");
+    const nw=document.getElementById("nextWrong");
+    if(nw) nw.onclick=()=>route("wrong");
+    const ne=document.getElementById("nextExam");
+    if(ne) ne.onclick=()=>route("exam");
+    const ns=document.getElementById("nextSum");
+    if(ns) ns.onclick=()=>route("summary");
     app.querySelectorAll("[data-id]").forEach((b) => {
       b.onclick = () => openOne(b.dataset.id, rec.answers[b.dataset.id], true);
     });
@@ -745,6 +879,7 @@
     if (name === "study") return picker("study");
     if (name === "exam") return picker("exam");
     if (name === "wrong") return wrongView();
+    if (name === "today10") return startToday10();
     if (name === "marks") return marksView();
     if (name === "history") return historyView();
     if (name === "summary") {
@@ -785,6 +920,6 @@
   // expose for tests
   window.__EXAM_APP = {
     grade, filterRange, scoreLife, scoreNonlife, scoreVariable, shuffle, CIRC,
-    startStudy, startExam, state, save, footer, escapeHtml, setView, home, qs, exams, byExam, examMeta, route
+    startStudy, startExam, startToday10, state, save, footer, escapeHtml, setView, home, qs, exams, byExam, examMeta, route, showResult, grade
   };
 })();

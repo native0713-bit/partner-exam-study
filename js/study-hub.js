@@ -25,6 +25,73 @@
     }
   }
 
+
+  const CARD_ICOS = ["📌","⏱️","💡","⚠️","📘","💰","🛡️","🔍","✏️","⭐","🧩","📋"];
+
+  function oneLiner(text) {
+    const s = String(text || "").trim();
+    const m = s.match(/^[\s\S]*?다[\.．]/);
+    if (m && m[0].length <= 90) return m[0];
+    return s.length > 70 ? s.slice(0, 70) + "…" : s;
+  }
+
+  function renderDeck(list, title) {
+    if (!list || !list.length) return "";
+    const cards = list.map((p, i) => {
+      const ico = CARD_ICOS[i % CARD_ICOS.length];
+      const line = oneLiner(p.text);
+      const trap = p.trap ? `<div class="trap">함정: ${esc(p.trap)}</div>` : "";
+      return `<article class="news-card" data-i="${i}" ${i===0?"":"hidden"}>
+        <div class="n-ico">${ico}</div>
+        <div class="n-kicker">${esc(title)} · ${i+1}/${list.length}</div>
+        <p class="n-line">${esc(line)}</p>
+        ${trap}
+        <details><summary>자세히 보기</summary>
+          <div class="pt-text">${esc(p.text)}</div>
+          ${p.note ? `<div class="tiny pt-note">${esc(p.note)}</div>` : ""}
+          ${p.freq ? `<span class="badge-freq">${esc(FREQ_LABEL(p.freqN))}</span>` : ""}
+        </details>
+      </article>`;
+    }).join("");
+    return `<div class="card-deck no-print" data-deck>
+      <div class="deck-stage">${cards}</div>
+      <div class="deck-nav">
+        <button type="button" class="btn btn-ghost" data-prev>이전</button>
+        <div class="dots">${list.map((_,i)=>`<i class="${i===0?"on":""}"></i>`).join("")}</div>
+        <button type="button" class="btn btn-soft" data-next>다음</button>
+      </div>
+    </div>`;
+  }
+
+  function bindDeck(root) {
+    root.querySelectorAll("[data-deck]").forEach((deck) => {
+      const cards = [...deck.querySelectorAll(".news-card")];
+      const dots = [...deck.querySelectorAll(".dots i")];
+      let i = 0;
+      const show = (n) => {
+        i = (n + cards.length) % cards.length;
+        cards.forEach((c, k) => {
+          if (k === i) c.removeAttribute("hidden");
+          else c.setAttribute("hidden", "");
+        });
+        dots.forEach((d, k) => d.classList.toggle("on", k === i));
+      };
+      const prev = deck.querySelector("[data-prev]");
+      const next = deck.querySelector("[data-next]");
+      if (prev) prev.addEventListener("click", () => show(i - 1));
+      if (next) next.addEventListener("click", () => show(i + 1));
+      let x0 = null;
+      deck.addEventListener("touchstart", (e) => { x0 = e.changedTouches[0].clientX; }, { passive: true });
+      deck.addEventListener("touchend", (e) => {
+        if (x0 == null) return;
+        const dx = e.changedTouches[0].clientX - x0;
+        x0 = null;
+        if (dx > 40) show(i - 1);
+        else if (dx < -40) show(i + 1);
+      }, { passive: true });
+    });
+  }
+
   function pointHtml(p, i) {
     const links = (p.links || [])
       .map(
@@ -69,9 +136,12 @@
     return `<section class="card sheet-card" data-sheet="${kind}">
       <div class="sheet-head">
         <h2>${title}</h2>
-        <p class="tiny">${sub} 인쇄하면 이 부분만 한 장으로 나옵니다.</p>
+        <p class="tiny">${sub} 카드로 한 장씩 넘기거나, 아래에서 전체를 펼쳐 보세요. 인쇄하면 전체 요점이 나옵니다.</p>
       </div>
+      ${renderDeck(list, kind==="life"?"생명":"손해")}
+      <details class="sum-full"><summary>전체 요점 펼쳐 보기</summary>
       <ol class="pts sheet-pts">${list.map((p, i) => pointHtml(p, i)).join("")}</ol>
+      </details>
     </section>`;
   }
 
@@ -126,6 +196,7 @@
       <p class="disclaimer">${esc(d.disclaimer)}</p>
       ${A.footer ? A.footer() : ""}`;
     bindLinks(app);
+    bindDeck(app);
     app.querySelectorAll("#sumTabs [data-tab]").forEach((b) => {
       b.addEventListener("click", () => {
         const t = b.dataset.tab;
@@ -137,7 +208,7 @@
     const pr = document.getElementById("btnPrint");
     if (pr)
       pr.addEventListener("click", () => {
-        document.body.classList.add("print-sheet");
+        document.body.classList.add("print-sheet"); document.querySelectorAll("details.sum-full").forEach((d)=>{d.open=true});
         if (tab !== "sheet" && tab !== "life" && tab !== "nonlife") renderSummary("sheet");
         setTimeout(() => {
           window.print();
@@ -286,9 +357,13 @@
       return { at: r.at, title: r.title, scores: ss, total: r.total, pass: r.pass };
     });
 
+    const contact = (window.YY_PLAY && window.YY_PLAY.contactCard)
+      ? window.YY_PLAY.contactCard()
+      : `<aside class="contact-card"><div class="contact-ico" aria-hidden="true">📞</div><div><div class="contact-label">시험접수 문의 담당자</div><a class="contact-tel" href="tel:010-7470-7972">010-7470-7972</a></div></aside>`;
     const checkHtml = CHECKS.map((c) => {
       const on = !!checks[c.id];
-      return `<label class="check-row"><input type="checkbox" data-ck="${c.id}" ${on ? "checked" : ""}><span>${esc(c.text)}</span></label>`;
+      const row = `<label class="check-row"><input type="checkbox" data-ck="${c.id}" ${on ? "checked" : ""}><span>${esc(c.text)}</span></label>`;
+      return c.id === "apply" ? row + contact : row;
     }).join("");
 
     const doneN = CHECKS.filter((c) => checks[c.id]).length;
@@ -411,8 +486,11 @@
     } else if (tab === "sheet") {
       body = `<section class="card sheet-card">
         <h2>변액보험 판매자격 시험 직전 한 장 요약</h2>
-        <p class="tiny">공개된 공식 자료를 바탕으로 다시 쓴 요점입니다. 교재 원문을 옮긴 것이 아닙니다.</p>
+        <p class="tiny">공개된 공식 자료를 바탕으로 다시 쓴 요점입니다. 교재 원문을 옮긴 것이 아닙니다. 카드로 넘기거나 아래에서 전체를 펼쳐 보세요.</p>
+        ${renderDeck(V.sheet||[], "변액")}
+        <details class="sum-full"><summary>전체 요점 펼쳐 보기</summary>
         <ol class="pts sheet-pts">${((V.sheet)||[]).map((pt,i)=>pointHtml(pt,i)).join("")}</ol>
+        </details>
       </section>`;
     } else if (tab === "detail") {
       body = ((V.sections)||[]).map((s)=>`<section class="card"><h2>${esc(s.title)}</h2><ol class="pts">${(s.points||[]).map((pt,i)=>pointHtml(pt,i)).join("")}</ol></section>`).join("");
@@ -458,7 +536,7 @@
     if(ex) ex.addEventListener("click",()=>startVar("exam"));
     if(pr) pr.addEventListener("click",()=>{
       if(tab!=="sheet") renderVariable("sheet");
-      document.body.classList.add("print-sheet");
+      document.body.classList.add("print-sheet"); document.querySelectorAll("details.sum-full").forEach((d)=>{d.open=true});
       setTimeout(()=>{ window.print(); document.body.classList.remove("print-sheet"); }, 50);
     });
     const box=document.getElementById("varMocks");
@@ -482,6 +560,7 @@
       });
     }
     bindLinks(app);
+    bindDeck(app);
   }
 
   function applyHash() {
