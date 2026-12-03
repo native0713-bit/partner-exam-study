@@ -137,6 +137,8 @@
           <button class="btn btn-ghost" data-go="history">기록 ${hist.length ? "(" + hist.length + ")" : ""}</button>
           <button class="btn btn-ghost" data-go="marks">북마크 ${marks ? "(" + marks + ")" : ""}</button>
           <button class="btn btn-ghost" data-go="guide">시험 개요·공부 계획</button>
+          <button class="btn btn-soft" data-go="summary">핵심 요점정리</button>
+          <button class="btn btn-soft" data-go="ready">시험 전 체크·합격 관리</button>
         </div>
       </section>
       ${resumeCard()}
@@ -704,13 +706,24 @@
   }
 
   function route(name) {
-    if (name === "home") return home();
+    if (name === "home") {
+      if (history.replaceState) history.replaceState(null, "", location.pathname + location.search);
+      return home();
+    }
     if (name === "guide") return guide();
     if (name === "study") return picker("study");
     if (name === "exam") return picker("exam");
     if (name === "wrong") return wrongView();
     if (name === "marks") return marksView();
     if (name === "history") return historyView();
+    if (name === "summary") {
+      if (history.replaceState) history.replaceState(null, "", "#summary");
+      return window.STUDY_HUB && window.STUDY_HUB.renderSummary("sheet");
+    }
+    if (name === "ready") {
+      if (history.replaceState) history.replaceState(null, "", "#ready");
+      return window.STUDY_HUB && window.STUDY_HUB.renderReady();
+    }
   }
 
   btnBack.addEventListener("click", () => {
@@ -724,11 +737,19 @@
 
   loadBank().then((b) => {
     BANK = b;
-    home();
+    const opened = window.STUDY_HUB && window.STUDY_HUB.applyHash();
+    if (opened === false || opened == null) home();
   }).catch((err) => {
     app.innerHTML = `<section class="card"><h2>문제은행을 불러오지 못했습니다</h2><p class="muted">${escapeHtml(err.message)}</p></section>`;
   });
 
+  window.addEventListener("hashchange", () => {
+    if (window.STUDY_HUB && window.STUDY_HUB.applyHash()) return;
+  });
+
   // expose for tests
-  window.__EXAM_APP = { grade, filterRange, scoreLife, scoreNonlife, shuffle, CIRC };
+  window.__EXAM_APP = {
+    grade, filterRange, scoreLife, scoreNonlife, shuffle, CIRC,
+    startStudy, state, save, footer, escapeHtml, setView, home, qs, exams, byExam, examMeta, route
+  };
 })();
