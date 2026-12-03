@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#4FB3E8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="착한보험파트너스 후보자를 위한 설계사 자격시험 공부·모의고사. 로그인 없이 바로 풀 수 있습니다.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="시험공부">
+  <title>착한보험파트너스 자격시험 모의고사</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+</head>
+<body>
+  <header class="app-header">
+    <button id="btnBack" class="back hidden" type="button">← 처음으로</button>
+    <h1>착한보험파트너스 자격시험 모의고사</h1>
+    <p>설계사 시험을 준비하는 후보자를 위한 공부·시험 연습장</p>
+  </header>
+  <main class="wrap" id="app"></main>
+  <script src="js/questions.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
