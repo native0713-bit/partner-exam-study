@@ -431,7 +431,8 @@
           <button type="button" class="btn btn-navy" id="varExam">연습 시험(40문항·60분)</button>
           <button type="button" class="btn btn-soft" id="varPrint">한 장 요약 인쇄</button>
         </div>
-        <p class="tiny">연습문제는 <b>요점 기반 자작 문항이며 실제 기출이 아닙니다.</b> 협회는 시험문제·정답표를 비공개로 합니다.</p>
+        <p class="tiny">아래 모의고사는 제공된 공통 모의고사 PDF를 넣은 것입니다. 요점 연습문제는 <b>자작 문항이며 실제 기출이 아닙니다.</b> 협회는 시험문제·정답표를 비공개로 합니다. 최신 일정·규정은 공식 사이트에서 확인해 주세요.</p>
+        <div id="varMocks"></div>
       </section>
       <div id="varBody">${body}</div>
       <p class="disclaimer">${esc(V.disclaimer||"")}</p>
@@ -460,6 +461,26 @@
       document.body.classList.add("print-sheet");
       setTimeout(()=>{ window.print(); document.body.classList.remove("print-sheet"); }, 50);
     });
+    const box=document.getElementById("varMocks");
+    if(box && A.exams){
+      const mocks=A.exams().filter((e)=>e.과목==="변액");
+      const note=(V.mocksNote)||"";
+      box.innerHTML = `<h3 class="subh">변액 모의고사·연습</h3><p class="tiny">${esc(note)}</p>
+        <ul class="exam-list">` + mocks.map((e)=>`
+          <li>
+            <span>${esc(e.회차)} · ${e.문항수||40}문항 · ${e.시험시간_분||60}분 · 합격선 ${e.합격선||70}점</span>
+            <button type="button" class="btn btn-soft" data-vid="${e.회차_id}" data-mode="study">공부</button>
+            <button type="button" class="btn btn-navy" data-vid="${e.회차_id}" data-mode="exam">시험</button>
+          </li>`).join("") + `</ul>`;
+      box.querySelectorAll("[data-vid]").forEach((b)=>{
+        b.addEventListener("click",()=>{
+          const list=(A.byExam && A.byExam(b.dataset.vid))||[];
+          if(!list.length) return alert("문항을 찾지 못했습니다.");
+          if(b.dataset.mode==="exam") A.startExam(list,"변액","all", A.examMeta ? A.examMeta(b.dataset.vid) : {회차:"모의", 시험시간_분:60});
+          else A.startStudy(list, (A.examMeta && A.examMeta(b.dataset.vid) && A.examMeta(b.dataset.vid).회차) || "변액 모의고사", false, 0);
+        });
+      });
+    }
     bindLinks(app);
   }
 

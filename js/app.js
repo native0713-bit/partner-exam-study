@@ -235,7 +235,7 @@
           <button class="chip" data-s="손해">손해보험</button>
           <button class="chip" data-s="변액">변액보험 판매자격</button>
         </div>
-        <p class="tiny hidden" id="varHint">이 세트는 공식 자료를 바탕으로 만든 <b>요점 기반 연습문제</b>이며, 실제 기출이 아닙니다. 합격선은 70점, 시험 시간은 60분(IBT 기준)입니다.</p>
+        <p class="tiny hidden" id="varHint">2026년 모의고사(공통) 19회차와, 요점 기반 <b>자작 연습문제</b>를 고를 수 있습니다. 자작 문항은 실제 기출이 아닙니다. 합격선은 70점, 시험 시간은 60분(IBT 기준)입니다.</p>
         <label class="field" for="examSel">회차</label>
         <select id="examSel">${opts(life)}</select>
         <div id="randWrap" class="${kind === "exam" ? "hidden" : ""}">
@@ -269,7 +269,7 @@
       if (subj === "변액") {
         kindBox.classList.add("hidden");
         if (varHint) varHint.classList.remove("hidden");
-        document.getElementById("timeHint").textContent = "연습 시험 시간은 60분입니다. 합격선은 100점 만점에 70점(문항당 2.5점)입니다. 실제 기출이 아닙니다.";
+        document.getElementById("timeHint").textContent = "변액은 40문항·문항당 2.5점, 100점 만점에 합격선 70점, 시험 시간은 IBT 기준 60분입니다. 모의고사는 제공된 공통 모의고사이며, 요점 연습문제는 자작 문항으로 실제 기출이 아닙니다.";
       } else {
         kindBox.classList.remove("hidden");
         if (varHint) varHint.classList.add("hidden");
@@ -607,7 +607,11 @@
     let extra = "";
     const line = rec.subject === "변액" ? 70 : 60;
     if (rec.subject === "변액") {
-      extra = `<p class="tiny">요점 기반 연습문제이며 실제 기출이 아닙니다. 공식 합격선은 100점 만점에 70점(문항당 2.5점)입니다.</p>`;
+      const first = (session.list || [])[0];
+      const practice = first && first.회차_id === "variable-practice-1";
+      extra = practice
+        ? `<p class="tiny">요점 기반 연습문제이며 실제 기출이 아닙니다. 합격선은 100점 만점에 70점(문항당 2.5점)입니다.</p>`
+        : `<p class="tiny">제공된 변액보험 모의고사(공통)입니다. 협회 공식 기출·정답표가 아닙니다. 합격선은 100점 만점에 70점(문항당 2.5점)입니다.</p>`;
     } else if (rec.subject === "생명") {
       extra = `<p>생명보험 ${d.life}점 ${d.passLife ? "<span class='pass'>합격</span>" : "<span class='fail'>불합격</span>"}
         · 제3보험 ${d.third}점 ${d.passThird ? "<span class='pass'>합격</span>" : "<span class='fail'>불합격</span>"}</p>
